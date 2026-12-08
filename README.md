@@ -20,11 +20,11 @@
 2. Double-click `index.html` to open it directly in any modern browser (`file://`). All data stays strictly in your browser's `localStorage`.
 
 ### Option 2: Live via GitHub Pages (Sharing with Classmates)
-This repository includes `.github/workflows/deploy-pages.yml` (with automatic Pages enablement) and `.nojekyll` for static deployment:
+This repository includes `.github/workflows/deploy-pages.yml` and `.nojekyll` for static deployment:
 
 1. Push your repository to GitHub (`main` branch). Make sure the repository is **Public** (GitHub Pages requires a Public repo on free personal accounts).
-2. If the first workflow run doesn't enable Pages automatically, open **Settings → Pages** on GitHub and set **Build and deployment → Source** to **GitHub Actions**, then re-run the workflow under the **Actions** tab.
-3. After **Deploy Function Fit to GitHub Pages** finishes (~15 seconds), share the generated `https://<your-username>.github.io/<repo-name>/` URL with your classmates.
+2. Open **Settings → Pages** on GitHub and under **Build and deployment**, set **Source** to **GitHub Actions** (or **Deploy from a branch → `main` / `/ (root)`**).
+3. Go to the **Actions** tab and re-run **Deploy Function Fit to GitHub Pages** (or push a new commit). Once it completes (~15 seconds), share the generated `https://<your-username>.github.io/<repo-name>/` URL with your classmates.
 
 ## Privacy & Educational Disclaimer
 

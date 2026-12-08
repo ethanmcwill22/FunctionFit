@@ -32,15 +32,30 @@ jobs:
           touch _site/.nojekyll
 
       - name: Setup Pages
+        id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload Pages artifact
+        if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.pages.outcome == 'success'
         uses: actions/deploy-pages@v4
+
+      - name: Pages setup instructions (if not yet enabled)
+        if: steps.pages.outcome != 'success'
+        run: |
+          {
+            echo "### GitHub Pages is not enabled yet"
+            echo "Your code pushed and validated cleanly, but GitHub does not allow workflows to create a brand-new Pages site automatically."
+            echo ""
+            echo "To publish the live link for classmates:"
+            echo "1. Make sure this repository is **Public** (Settings -> General -> Danger Zone -> Change repository visibility)."
+            echo "2. Open **Settings -> Pages** and under **Build and deployment**, set **Source** to **GitHub Actions** (or **Deploy from a branch -> main / root**)."
+            echo "3. Re-run this workflow from the **Actions** tab."
+          } >> "$GITHUB_STEP_SUMMARY"
