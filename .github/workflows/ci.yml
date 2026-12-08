@@ -1,0 +1,70 @@
+name: CI — Validate Function Fit
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate single-file constraints & JS syntax
+        run: |
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("index.html", "utf8");
+            if (/src=["'\'']https?:\/\//i.test(html) || /<link[^>]+href=["'\'']https?:\/\//i.test(html)) {
+              throw new Error("External CDN script or stylesheet link detected in index.html");
+            }
+            const m = html.match(/<script>([\s\S]*?)<\/script>/);
+            if (!m) throw new Error("Missing inline <script> in index.html");
+            new Function(m[1]);
+            console.log("Single-file dependency check & inline JS syntax PASSED.");
+          '
+
+      - name: Run calculation engine & privacy guardrail checks
+        run: |
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("index.html", "utf8");
+            const m = html.match(/<script>([\s\S]*?)<\/script>/);
+            const bodyMatch = m[1].match(/\(function \(\) \{\s*\x27use strict\x27;([\s\S]*?)\/\*\s*=+\s*\n\s*13\. HIDDEN CREATOR/);
+            if (!bodyMatch) throw new Error("Could not extract core engine module");
+            const mockStorage = { _d:{}, getItem(k){ return this._d[k] ?? null; }, setItem(k,v){ this._d[k]=String(v); }, removeItem(k){ delete this._d[k]; } };
+            const noop = () => ({ hidden:false, textContent:"", innerHTML:"", value:"", checked:false, disabled:false, className:"", style:{}, classList:{add(){},remove(){},contains(){return false;}}, setAttribute(){}, getAttribute(){return "";}, addEventListener(){}, querySelectorAll(){return [];}, querySelector(){return null;}, closest(){return null;}, focus(){}, scrollIntoView(){} });
+            const api = new Function("localStorage", "document", "window", bodyMatch[1] + `
+              return { RECIPE_LIBRARY, state, getDefaultWizardData, generateCompletePlan, isMinimallyProcessedWholeFood, getRecipeProteinCategory, scanForPatientIdentifiers, verifyLabPrivacyGate };
+            `)(mockStorage, { getElementById: noop, querySelectorAll: () => [], querySelector: () => null, body: { appendChild(){}, removeChild(){} }, createElement: noop }, {});
+
+            api.state.wizardData = Object.assign(api.getDefaultWizardData(), {
+              age: "24", sex: "male", heightFt: "5", heightIn: "10", weight: "175",
+              goal: "muscle_gain", experience: "intermediate", equipment: ["full_gym"],
+              daysPerWeek: 4, minutesPerSession: 45, activityLevel: "moderate",
+              dietaryPatterns: ["none"], holisticFocus: true, mealsPerDay: 4
+            });
+            const plan = api.generateCompletePlan([], false);
+            if (plan.nutrition.weekDays.length !== 7) throw new Error("Expected 7 days in meal rotation");
+            if (plan.workout.sessions.length !== 4) throw new Error("Expected 4 workout days");
+
+            const phiBlocked = api.scanForPatientIdentifiers({ context: "Patient: John Doe", values: { ldl: "160" } });
+            if (phiBlocked.safe) throw new Error("PHI scanner failed to flag patient name");
+
+            const phiClean = api.scanForPatientIdentifiers({ context: "morning fasting panel", values: { ldl: "160" } });
+            if (!phiClean.safe) throw new Error("PHI scanner falsely flagged clean context");
+            console.log("Engine & HIPAA de-identification checks PASSED.");
+          '

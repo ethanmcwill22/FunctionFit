@@ -1,0 +1,6 @@
+{
+  "name": "Function Fit",
+  "description": "Personalized workout and nutrition planner with micronutrient intelligence, built-in exercise and recipe libraries, progress tracking, and offline-first privacy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
